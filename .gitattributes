@@ -1,0 +1,10 @@
+# shell 脚本必须保持 LF，否则 Linux 容器执行时报 bad interpreter
+*.sh text eol=lf
+entrypoint.sh text eol=lf
+
+# 其他文件按平台默认处理
+*.py text
+*.md text
+*.yml text
+*.ini text
+Dockerfile text eol=lf

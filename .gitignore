@@ -1,0 +1,25 @@
+# 环境变量和密钥（最重要，绝不能传）
+.env
+.env.docker
+
+# Python 虚拟环境
+.venv/
+venv/
+env/
+
+# Python 编译缓存
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyCharm / VSCode 等编辑器配置
+.idea/
+.vscode/
+
+# 系统生成的文件
+.DS_Store
+Thumbs.db
+
+# 数据库备份文件 (以后可能会用 pg_dump 备份)
+*.sql
+*.dump

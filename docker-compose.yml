@@ -1,0 +1,25 @@
+# 启动命令（在 WSL2 项目目录下执行）：
+#   docker compose --env-file .env.docker up -d
+# 账号密码来自 .env.docker；下面的默认值只是兜底，避免漏加 --env-file 时用空值建库。
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: blog_ai_db
+    restart: unless-stopped
+    ports:
+      # 宿主机 5435 -> 容器 5432，避开本机已有的 5434 旧库
+      - "5435:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-blog_ai_db}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-blog_ai_db}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
