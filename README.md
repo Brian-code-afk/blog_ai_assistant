@@ -140,6 +140,26 @@ uvicorn app.main:app --reload --port 8000
 | `API_KEY` | 本服务的访问口令 | 自定义 |
 | `TOP_K` | 检索返回的切片数 | `5` |
 | `SIM_THRESHOLD` | 相似度阈值，低于此值拒绝回答 | `0.35` |
+| `SYNC_ON_STARTUP` | 服务启动时是否后台同步一次文章 | `true` |
+| `SYNC_INTERVAL_SECONDS` | 定时同步间隔（秒）；`0` 为不开启 | 开发 `0`，部署 `300` |
+
+### 数据同步机制
+
+文章**不会自动**进入问答库，需通过同步任务拉取。同步采用「指纹检测」避免浪费：
+
+- 每次同步先拉一次文章列表（1 个 HTTP 请求），用 `slug + updated_at` 算指纹
+- 指纹与上次相同 → 直接跳过，**不产生任何 embedding 费用**
+- 指纹不同（文章有增删改）→ 才执行完整同步：拉正文 → 切块 → 向量化 → 入库
+
+三种触发方式：
+
+| 方式 | 行为 |
+|---|---|
+| 服务启动 | 由 `SYNC_ON_STARTUP` 控制，后台执行一次强制同步（失败只记日志，不影响启动） |
+| 定时循环 | `SYNC_INTERVAL_SECONDS > 0` 时启用，每 N 秒检测一次（部署设 300 即每 5 分钟） |
+| 手动 | `python run_ingest.py`（强制同步），或 `POST /api/ingest?force=false`（带指纹检测，force=true 强制） |
+
+> 补充资料 `app/data/article_supplements.json` 的内容也计入指纹，改了它同样会触发同步。并发锁保证定时任务和手动触发不会同时写库。
 
 > 修改 `EMBEDDING_MODEL` 时，`EMBEDDING_DIM` 和数据库 `Vector(1024)` 列必须同步修改，否则写入会报维度不匹配。
 
@@ -209,6 +229,19 @@ docker run -d --name blog-ai-api -p 8000:8000 \
 ```
 
 `-e` 会覆盖 `--env-file` 中的同名变量。启动后用 `docker logs -f blog-ai-api` 观察迁移和服务日志。
+
+**部署时开启定时同步**：`.env` 里默认 `SYNC_INTERVAL_SECONDS=0`（不定时）。部署时用 `-e` 覆盖成 300 秒即可：
+
+```bash
+docker run -d --name blog-ai-api -p 8000:8000 \
+  --env-file .env \
+  -e SYNC_INTERVAL_SECONDS=300 \
+  -e DATABASE_URL="postgresql+asyncpg://postgres:<密码>@host.docker.internal:5435/blog_ai_db" \
+  --add-host=host.docker.internal:host-gateway \
+  blog-ai-assistant
+```
+
+用 compose 时，在 `api` 服务的 `environment` 下加一行 `SYNC_INTERVAL_SECONDS: 300`。因为同步带指纹检测，文章没变化时每 5 分钟只发一个列表请求，不产生 embedding 费用。
 
 ### 与 docker-compose 集成
 
