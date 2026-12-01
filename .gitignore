@@ -20,6 +20,10 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
+# 运行日志
+logger.txt
+*.log
+
 # 数据库备份文件 (以后可能会用 pg_dump 备份)
 *.sql
 *.dump
