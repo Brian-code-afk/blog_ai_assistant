@@ -19,7 +19,7 @@ if config.config_file_name is not None:
 # add your model's MetaData object here
 from app.config import settings
 from app.db.base import Base
-from app.models import article_chunk,ingest_job#导入模型
+from app.models import article_chunk, sync_state  # 导入模型
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata

@@ -32,7 +32,7 @@ blog_ai_assistant/
 │   ├── main.py                 # 应用入口：中间件、全局异常、挂载路由
 │   ├── config.py               # 读取 .env 的配置对象
 │   ├── dependencies.py         # API Key 鉴权 + 内存限流
-│   ├── models/                 # SQLAlchemy 模型（article_chunks / ingest_jobs）
+│   ├── models/                 # SQLAlchemy 模型（article_chunks / sync_state）
 │   ├── schemas/                # Pydantic 请求模型
 │   ├── routers/
 │   │   ├── chat.py             # POST /api/chat（RAG 流式问答）
