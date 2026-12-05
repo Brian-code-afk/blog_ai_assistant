@@ -186,6 +186,20 @@ curl -N -X POST http://127.0.0.1:8000/api/chat \
 
 Windows PowerShell 里 `curl` 是别名，请用 `curl.exe`，或直接在 Swagger 页面点 Try it out。
 
+**多轮对话**：请求体可带可选的 `history` 数组（最多 10 轮），后端无状态、历史由前端保管：
+
+```json
+{
+  "question": "它有什么实际用途？",
+  "history": [
+    {"role": "user", "content": "Docker 是什么？"},
+    {"role": "assistant", "content": "Docker 是一个容器平台……[资料1]"}
+  ]
+}
+```
+
+> **已知限制**：模型能理解 `history` 里的指代（知道"它"= Docker），但**检索仍按当前问题原文进行**——"它有什么实际用途？"可能召回无关切片而答"没提到"。根治需要 query rewriting（检索前先改写成独立问题），当前版本未实现。对应地，向模型提追问时尽量带上实体名（如"Docker 有什么实际用途？"）可获得稳定结果。
+
 ### SSE 事件类型
 
 ```

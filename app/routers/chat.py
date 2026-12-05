@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import json
 
 from app.db.session import AsyncSessionLocal
-from app.schemas.chat import ChatRequest
+from app.schemas.chat import ChatRequest, ChatMessage
 from app.services.embedding import embed_texts
 from app.services.vector_store import search_similar
 from app.services.llm import stream_chat, verify_llm
@@ -63,18 +63,19 @@ async def chat_endpoint(
 
     user_prompt = f"请根据以下资料回答问题：\n\n```\n{context_text}\n```\n\n问题：{request.question}"
 
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": user_prompt}
-    ]
+    # 5. 拼装多轮消息：System Prompt → 历史对话 → 当前问题（含检索资料）。
+    #    历史由前端维护并随请求传入，后端保持无状态。
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages.extend({"role": msg.role, "content": msg.content} for msg in request.history)
+    messages.append({"role": "user", "content": user_prompt})
 
-    # 5. 在建立 SSE 流之前先校验 LLM 可用性。
+    # 6. 在建立 SSE 流之前先校验 LLM 可用性。
     #    这一步必须在第一次 yield 之前完成：流一旦开始，HTTP 200 就已经发出，
     #    之后再报错没法改状态码，只能降级成 SSE 文本。校验失败则抛异常，
     #    交给 main.py 的全局异常处理器返回统一的 500 JSON。
     await verify_llm()
 
-    # 6. 流式返回 (SSE)
+    # 7. 流式返回 (SSE)
     async def event_stream():
         try:
             # 先推一段检索结果
